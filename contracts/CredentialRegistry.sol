@@ -65,5 +65,70 @@ contract CredentialRegistry {
         if (!isIssuer[issuer]) revert NotAnIssuer();
         isIssuer[issuer] = false;
         emit IssuerRemoved(issuer);
+   
+    }
+
+    // Submit a new credential
+    function submitCredential(bytes32 credentialHash) external onlyIssuer {
+        if (credentialHash == bytes32(0)) revert InvalidHash();
+
+        if (credentials[credentialHash].status != Status.None)
+            revert CredentialAlreadyExists();
+
+        credentials[credentialHash] = Credential({
+            issuer: msg.sender,
+            issuedAt: 0,
+            status: Status.Pending
+        });
+
+        emit CredentialSubmitted(credentialHash, msg.sender);
+    }
+
+    // Approve a pending credential
+    function approveCredential(bytes32 credentialHash) external onlyAdmin {
+        Credential storage credential = credentials[credentialHash];
+
+        if (credential.status == Status.None)
+            revert CredentialNotFound();
+
+        if (credential.status != Status.Pending)
+            revert InvalidStatusTransition(credential.status);
+
+        credential.status = Status.Valid;
+        credential.issuedAt = uint64(block.timestamp);
+
+        emit CredentialApproved(credentialHash, msg.sender);
+    }
+    // Reject a pending credential
+    function rejectCredential(bytes32 credentialHash, string calldata reason) external onlyAdmin {
+        Credential storage credential = credentials[credentialHash];
+
+        if (credential.status == Status.None)
+            revert CredentialNotFound();
+
+        if (credential.status != Status.Pending)
+            revert InvalidStatusTransition(credential.status);
+
+        credential.status = Status.Rejected;
+
+        emit CredentialRejected(credentialHash, msg.sender, reason);
+    }
+    // Verify whether a credential is valid
+    function verifyCredential(bytes32 credentialHash) external view returns (bool) {
+        return credentials[credentialHash].status == Status.Valid;
+    }
+    // Suspend a valid credential
+    function suspendCredential(bytes32 credentialHash) external onlyAdmin {
+        Credential storage credential = credentials[credentialHash];
+
+        if (credential.status == Status.None)
+            revert CredentialNotFound();
+
+        if (credential.status != Status.Valid)
+            revert InvalidStatusTransition(credential.status);
+
+        credential.status = Status.Suspended;
+
+        emit CredentialSuspended(credentialHash, msg.sender);
     }
 }
