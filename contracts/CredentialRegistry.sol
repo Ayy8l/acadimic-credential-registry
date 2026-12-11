@@ -36,7 +36,7 @@ contract CredentialRegistry {
     error InvalidHash();
     error CredentialAlreadyExists();
     error CredentialNotFound();
-    error InvalidStatusTransition();
+    error InvalidStatusTransition(Status current);
     error NotAuthorized();
     constructor() {
         admin = msg.sender;
