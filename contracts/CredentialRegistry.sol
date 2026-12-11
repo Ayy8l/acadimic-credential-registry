@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: MIT 
+pragma solidity ^0.8.20;
+
+contract CredentialRegistry {
+
+    // Roles
+    address public admin;                       
+    mapping(address => bool) public isIssuer;   
+
+    // 
+    event IssuerAdded(address indexed issuer);
+    event IssuerRemoved(address indexed issuer);
+
+    // ===== الأخطاء =====
+    error NotAdmin();
+    error NotIssuer();
+    error ZeroAddress();
+    error AlreadyIssuer();
+    error NotAnIssuer();
+
+    constructor() {
+        admin = msg.sender;
+    }
+
+   
+    modifier onlyAdmin() {
+        if (msg.sender != admin) revert NotAdmin();
+        _;
+    }
+
+    modifier onlyIssuer() {
+        if (!isIssuer[msg.sender]) revert NotIssuer();
+        _;
+    }
+
+  
+    function addIssuer(address issuer) external onlyAdmin {
+        if (issuer == address(0)) revert ZeroAddress();
+        if (isIssuer[issuer]) revert AlreadyIssuer();
+        isIssuer[issuer] = true;
+        emit IssuerAdded(issuer);
+    }
+
+    function removeIssuer(address issuer) external onlyAdmin {
+        if (!isIssuer[issuer]) revert NotAnIssuer();
+        isIssuer[issuer] = false;
+        emit IssuerRemoved(issuer);
+    }
+}
