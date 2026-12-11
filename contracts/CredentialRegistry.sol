@@ -7,17 +7,37 @@ contract CredentialRegistry {
     address public admin;                       
     mapping(address => bool) public isIssuer;   
 
-    // 
+    //  data model
+    enum Status { None, Pending, Valid, Suspended, Revoked, Rejected, Replaced }
+
+    struct Credential {
+        address issuer;
+        uint64 issuedAt;
+        Status status;
+    }
+
+    mapping(bytes32 => Credential) private credentials;
+    mapping(bytes32 => bytes32) public replacedBy;
     event IssuerAdded(address indexed issuer);
     event IssuerRemoved(address indexed issuer);
-
-    // ===== الأخطاء =====
+    event CredentialSubmitted(bytes32 indexed credentialHash, address indexed issuer);
+    event CredentialApproved(bytes32 indexed credentialHash, address indexed admin);
+    event CredentialRejected(bytes32 indexed credentialHash, address indexed admin, string reason);
+    event CredentialSuspended(bytes32 indexed credentialHash, address indexed by);
+    event CredentialReinstated(bytes32 indexed credentialHash, address indexed by);
+    event CredentialRevoked(bytes32 indexed credentialHash, address indexed by, string reason);
+    event CredentialReplaced(bytes32 indexed oldHash, bytes32 indexed newHash, address indexed by);
+    
     error NotAdmin();
     error NotIssuer();
     error ZeroAddress();
     error AlreadyIssuer();
     error NotAnIssuer();
-
+    error InvalidHash();
+    error CredentialAlreadyExists();
+    error CredentialNotFound();
+    error InvalidStatusTransition();
+    error NotAuthorized();
     constructor() {
         admin = msg.sender;
     }
