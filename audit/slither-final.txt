@@ -1,0 +1,4 @@
+'npx hardhat clean' running (wd: C:\Users\shahd\BlockchainProjects\acadimic-credential-registry)
+'npx hardhat clean --global' running (wd: C:\Users\shahd\BlockchainProjects\acadimic-credential-registry)
+'npx hardhat compile --force' running (wd: C:\Users\shahd\BlockchainProjects\acadimic-credential-registry)
+INFO:Slither:. analyzed (1 contracts with 102 detectors), 0 result(s) found
