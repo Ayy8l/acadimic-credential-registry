@@ -6,6 +6,7 @@ contract CredentialRegistry {
     // Roles
     address public admin;                       
     mapping(address => bool) public isIssuer;   
+    address public pendingAdmin;
 
     //  data model
     enum Status { None, Pending, Valid, Suspended, Revoked, Rejected, Replaced }
@@ -27,6 +28,8 @@ contract CredentialRegistry {
     event CredentialReinstated(bytes32 indexed credentialHash, address indexed by);
     event CredentialRevoked(bytes32 indexed credentialHash, address indexed by, string reason);
     event CredentialReplaced(bytes32 indexed oldHash, bytes32 indexed newHash, address indexed by);
+    event AdminTransferStarted(address indexed current, address indexed pending);
+    event AdminTransferred(address indexed oldAdmin, address indexed newAdmin);
     
     error NotAdmin();
     error NotIssuer();
@@ -130,5 +133,94 @@ contract CredentialRegistry {
         credential.status = Status.Suspended;
 
         emit CredentialSuspended(credentialHash, msg.sender);
+    }
+
+    // Reinstate a suspended credential
+    function reinstateCredential(bytes32 credentialHash) external onlyAdmin {
+        Credential storage credential = credentials[credentialHash];
+
+        if (credential.status == Status.None)
+            revert CredentialNotFound();
+
+        if (credential.status != Status.Suspended)
+            revert InvalidStatusTransition(credential.status);
+
+        credential.status = Status.Valid;
+
+        emit CredentialReinstated(credentialHash, msg.sender);
+    }
+
+    // Revoke a credential permanently (admin or the original issuer)
+    function revokeCredential(bytes32 credentialHash, string calldata reason) external {
+        Credential storage credential = credentials[credentialHash];
+
+        if (credential.status == Status.None)
+            revert CredentialNotFound();
+
+        if (msg.sender != admin && msg.sender != credential.issuer)
+            revert NotAuthorized();
+
+        if (credential.status != Status.Valid && credential.status != Status.Suspended)
+            revert InvalidStatusTransition(credential.status);
+
+        credential.status = Status.Revoked;
+
+        emit CredentialRevoked(credentialHash, msg.sender, reason);
+    }
+
+    // Replace a credential with a corrected one
+    function replaceCredential(bytes32 oldHash, bytes32 newHash) external onlyAdmin {
+        if (newHash == bytes32(0)) revert InvalidHash();
+
+        Credential storage oldCred = credentials[oldHash];
+
+        if (oldCred.status == Status.None)
+            revert CredentialNotFound();
+
+        if (oldCred.status != Status.Valid && oldCred.status != Status.Suspended)
+            revert InvalidStatusTransition(oldCred.status);
+
+        if (credentials[newHash].status != Status.None)
+            revert CredentialAlreadyExists();
+
+        oldCred.status = Status.Replaced;
+        replacedBy[oldHash] = newHash;
+
+        credentials[newHash] = Credential({
+            issuer: oldCred.issuer,
+            issuedAt: uint64(block.timestamp),
+            status: Status.Valid
+        });
+
+        emit CredentialReplaced(oldHash, newHash, msg.sender);
+    }
+
+    // Read full credential data
+    function getCredential(bytes32 credentialHash)
+        external
+        view
+        returns (address issuer, uint64 issuedAt, Status status)
+    {
+        Credential storage credential = credentials[credentialHash];
+
+        if (credential.status == Status.None)
+            revert CredentialNotFound();
+
+        return (credential.issuer, credential.issuedAt, credential.status);
+    }
+
+    // Two-step admin transfer: current admin proposes, new admin accepts
+    function transferAdmin(address newAdmin) external onlyAdmin {
+        if (newAdmin == address(0)) revert ZeroAddress();
+        pendingAdmin = newAdmin;
+        emit AdminTransferStarted(msg.sender, newAdmin);
+    }
+
+    function acceptAdmin() external {
+        if (msg.sender != pendingAdmin) revert NotAuthorized();
+        address oldAdmin = admin;
+        admin = msg.sender;
+        pendingAdmin = address(0);
+        emit AdminTransferred(oldAdmin, msg.sender);
     }
 }
