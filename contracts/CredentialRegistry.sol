@@ -194,8 +194,10 @@ contract CredentialRegistry {
 
         if (current == Status.None) revert CredentialNotFound();
 
-        if (msg.sender != admin && msg.sender != credential.issuer)
-            revert NotAuthorized();
+            bool isActiveIssuer = (msg.sender == credential.issuer) &&
+            isIssuer[msg.sender];
+
+        if (msg.sender != admin && !isActiveIssuer) revert NotAuthorized();
 
         if (current != Status.Valid && current != Status.Suspended)
             revert InvalidStatusTransition(current);
