@@ -18,13 +18,14 @@ contract CredentialRegistry {
         Replaced
     }
 
+    // Gas: 20 + 8 + 1 = 29 bytes, so all fields share one 32-byte storage slot
     struct Credential {
         address issuer;
+        uint64 issuedAt;
         Status status;
     }
 
     mapping(bytes32 => Credential) private credentials;
-    mapping(bytes32 => uint64) private credentialIssuedAt;
 
     mapping(bytes32 => bytes32) public replacedBy;
     event IssuerAdded(address indexed issuer);
@@ -112,6 +113,7 @@ contract CredentialRegistry {
 
         credentials[credentialHash] = Credential({
             issuer: msg.sender,
+            issuedAt: 0,
             status: Status.Pending
         });
         emit CredentialSubmitted(credentialHash, msg.sender);
@@ -127,7 +129,7 @@ contract CredentialRegistry {
             revert InvalidStatusTransition(credential.status);
 
         credential.status = Status.Valid;
-        credentialIssuedAt[credentialHash] = uint64(block.timestamp);
+        credential.issuedAt = uint64(block.timestamp);
 
         emit CredentialApproved(credentialHash, msg.sender);
     }
@@ -187,16 +189,16 @@ contract CredentialRegistry {
         string calldata reason
     ) external {
         Credential storage credential = credentials[credentialHash];
+        // Gas: read the status from storage once, then reuse it
+        Status current = credential.status;
 
-        if (credential.status == Status.None) revert CredentialNotFound();
+        if (current == Status.None) revert CredentialNotFound();
 
         if (msg.sender != admin && msg.sender != credential.issuer)
             revert NotAuthorized();
 
-        if (
-            credential.status != Status.Valid &&
-            credential.status != Status.Suspended
-        ) revert InvalidStatusTransition(credential.status);
+        if (current != Status.Valid && current != Status.Suspended)
+            revert InvalidStatusTransition(current);
 
         credential.status = Status.Revoked;
 
@@ -211,12 +213,13 @@ contract CredentialRegistry {
         if (newHash == bytes32(0)) revert InvalidHash();
 
         Credential storage oldCred = credentials[oldHash];
+        // Gas: read the status from storage once, then reuse it
+        Status current = oldCred.status;
 
-        if (oldCred.status == Status.None) revert CredentialNotFound();
+        if (current == Status.None) revert CredentialNotFound();
 
-        if (
-            oldCred.status != Status.Valid && oldCred.status != Status.Suspended
-        ) revert InvalidStatusTransition(oldCred.status);
+        if (current != Status.Valid && current != Status.Suspended)
+            revert InvalidStatusTransition(current);
 
         if (credentials[newHash].status != Status.None)
             revert CredentialAlreadyExists();
@@ -226,10 +229,9 @@ contract CredentialRegistry {
 
         credentials[newHash] = Credential({
             issuer: oldCred.issuer,
+            issuedAt: uint64(block.timestamp),
             status: Status.Valid
         });
-
-        credentialIssuedAt[newHash] = uint64(block.timestamp);
 
         emit CredentialReplaced(oldHash, newHash, msg.sender);
     }
@@ -242,11 +244,7 @@ contract CredentialRegistry {
 
         if (credential.status == Status.None) revert CredentialNotFound();
 
-        return (
-            credential.issuer,
-            credentialIssuedAt[credentialHash],
-            credential.status
-        );
+        return (credential.issuer, credential.issuedAt, credential.status);
     }
 
     // Two-step admin transfer: current admin proposes, new admin accepts
