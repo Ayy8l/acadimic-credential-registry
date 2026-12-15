@@ -1,4 +1,15 @@
-'npx hardhat clean' running (wd: C:\Users\shahd\BlockchainProjects\acadimic-credential-registry)
-'npx hardhat clean --global' running (wd: C:\Users\shahd\BlockchainProjects\acadimic-credential-registry)
-'npx hardhat compile --force' running (wd: C:\Users\shahd\BlockchainProjects\acadimic-credential-registry)
-INFO:Slither:. analyzed (1 contracts with 102 detectors), 0 result(s) found
+'npx hardhat clean' running (wd: C:\Users\jojo2\OneDrive\«·„” ‰œ« \GitHub\acadimic-credential-registry)
+'npx hardhat clean --global' running (wd: C:\Users\jojo2\OneDrive\«·„” ‰œ« \GitHub\acadimic-credential-registry)
+'npx hardhat compile --force' running (wd: C:\Users\jojo2\OneDrive\«·„” ‰œ« \GitHub\acadimic-credential-registry)
+INFO:Detectors:
+Detector: incorrect-equality
+CredentialRegistry.verifyCredential(bytes32) (contracts/CredentialRegistry.sol#153-157) uses a dangerous strict equality:
+	- credentials[credentialHash].status == Status.Valid (contracts/CredentialRegistry.sol#156)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#dangerous-strict-equalities
+INFO:Detectors:
+Detector: timestamp
+CredentialRegistry.verifyCredential(bytes32) (contracts/CredentialRegistry.sol#153-157) uses timestamp for comparisons
+	Dangerous comparisons:
+	- credentials[credentialHash].status == Status.Valid (contracts/CredentialRegistry.sol#156)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#block-timestamp
+INFO:Slither:. analyzed (1 contracts with 102 detectors), 2 result(s) found
