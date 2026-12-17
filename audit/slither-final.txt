@@ -1,6 +1,6 @@
-'npx hardhat clean' running (wd: C:\Users\jojo2\OneDrive\«·„” ‰œ« \GitHub\acadimic-credential-registry)
-'npx hardhat clean --global' running (wd: C:\Users\jojo2\OneDrive\«·„” ‰œ« \GitHub\acadimic-credential-registry)
-'npx hardhat compile --force' running (wd: C:\Users\jojo2\OneDrive\«·„” ‰œ« \GitHub\acadimic-credential-registry)
+'npx hardhat clean' running (wd: C:\Users\shahd\BlockchainProjects\acadimic-credential-registry)
+'npx hardhat clean --global' running (wd: C:\Users\shahd\BlockchainProjects\acadimic-credential-registry)
+'npx hardhat compile --force' running (wd: C:\Users\shahd\BlockchainProjects\acadimic-credential-registry)
 INFO:Detectors:
 Detector: incorrect-equality
 CredentialRegistry.verifyCredential(bytes32) (contracts/CredentialRegistry.sol#153-157) uses a dangerous strict equality:
